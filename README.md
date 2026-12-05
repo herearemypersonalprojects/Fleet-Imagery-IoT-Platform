@@ -104,8 +104,11 @@ It is an independent personal proof of concept designed to demonstrate hands-on 
 
 ### Phase 1 — Core Platform
 
-- [ ] Maven multi-module project
-- [ ] Kafka infrastructure with Docker Compose
+### Phase 1 — Core Platform
+
+- [x] Maven multi-module project structure
+- [x] Kafka infrastructure with Docker Compose
+- [x] Kafka topics initialization
 - [ ] REST API for event ingestion
 - [ ] Kafka producers and consumers
 - [ ] Simulated image analysis
