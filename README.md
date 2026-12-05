@@ -64,17 +64,27 @@ It is an independent personal proof of concept designed to demonstrate hands-on 
 | JUnit 5 | Unit testing |
 | Testcontainers | Integration testing |
 | GitHub Actions | CI/CD automation |
+| Apache Cassandra | Distributed data storage |
+| Spring Data Cassandra | Data access layer |
+| RF-DETR | Object detection model |
+| PyTorch | Deep learning and model fine-tuning |
+| Python | Computer Vision microservice |
+| FastAPI | AI inference REST API |
+| GitLab CI | CI/CD pipelines |
+| ReactJS | Fleet imagery visualization dashboard |
 
 ## Architectural Principles
 
 - Microservices Architecture
+- Layered Architecture
 - Event-Driven Architecture
-- Hexagonal Architecture (Ports and Adapters)
 - Separation of Concerns
+- SOLID Principles
+- Dependency Injection
+- Strategy Pattern
 - Asynchronous Communication
 - Horizontal Scalability
 - Fault Tolerance
-- Stateless Application Services
 - Infrastructure as Code
 - Observability
 
