@@ -1,0 +1,63 @@
+
+1. Liste all consumer groups in the Kafka cluster:
+lequocanh@MacBook-Pro-de-LE Fleet-Imagery-IoT-Platform % docker exec fleet-kafka \
+  /opt/kafka/bin/kafka-consumer-groups.sh \
+  --bootstrap-server kafka:29092 \
+  --describe \
+  --group vision-processing-group \
+  --members \
+  --verbose
+
+  2. List all topics in the Kafka cluster:
+lequocanh@MacBook-Pro-de-LE Fleet-Imagery-IoT-Platform % docker exec fleet-kafka \
+  /opt/kafka/bin/kafka-topics.sh \
+  --bootstrap-server kafka:29092 \
+  --list
+
+ 3. Describe a specific topic in the Kafka cluster:
+lequocanh@MacBook-Pro-de-LE Fleet-Imagery-IoT-Platform % docker exec fleet-kafka \
+  /opt/kafka/bin/kafka-topics.sh \
+  --bootstrap-server kafka:29092 \
+  --describe \
+  --topic fleet-events
+
+  4. Produce a message to a specific topic in the Kafka cluster:
+lequocanh@MacBook-Pro-de-LE Fleet-Imagery-IoT-Platform % docker exec -i fleet-kafka \
+  /opt/kafka/bin/kafka-console-producer.sh \
+  --bootstrap-server kafka:29092 \
+  --topic fleet-events \
+  --property "parse.key=true" \
+  --property "key.separator=:" \
+  <<< '{"vehicleId":"vehicle-123","cameraId":"camera-456","capturedAt":"2024-06-01T12:34:56Z","imageUrl":"http://example.com/image.jpg"}'
+
+  5. Consume messages from a specific topic in the Kafka cluster:
+lequocanh@MacBook-Pro-de-LE Fleet-Imagery-IoT-Platform % docker exec fleet-kafka \
+  /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server kafka:29092 \
+  --topic fleet-events \
+  --from-beginning \
+  --property "print.key=true" \
+  --property "key.separator=:" \
+  --timeout-ms 10000
+
+  6. Reset the offset for a specific consumer group and topic in the Kafka cluster:
+lequocanh@MacBook-Pro-de-LE Fleet-Imagery-IoT-Platform % docker exec fleet-kafka \
+  /opt/kafka/bin/kafka-consumer-groups
+
+7. Describe the configuration of a specific topic in the Kafka cluster:
+lequocanh@MacBook-Pro-de-LE Fleet-Imagery-IoT-Platform % docker exec fleet-kafka \
+  /opt/kafka/bin/kafka-configs.sh \
+  --bootstrap-server kafka:29092 \
+  --entity-type topics \
+  --entity-name fleet-events \
+  --describe
+
+  8. Alter the configuration of a specific topic in the Kafka cluster:
+lequocanh@MacBook-Pro-de-LE Fleet-Imagery-IoT-Platform % docker exec fleet-kafka \
+  /opt/kafka/bin/kafka-configs.sh \
+    --bootstrap-server kafka:29092 \
+    --entity-type topics \
+    --entity-name fleet-events \
+    --alter \
+    --add-config retention.ms=604800000,cleanup.policy=compact
+

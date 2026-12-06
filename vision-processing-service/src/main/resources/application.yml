@@ -1,0 +1,82 @@
+
+server:
+  port: 8082
+
+spring:
+  application:
+    name: vision-processing-service
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+    consumer:
+      group-id: vision-processing-group
+      client-id: vision-processing-consumer
+
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+
+      max-poll-records: 10
+
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+
+      properties:
+        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+
+        "[spring.json.value.default.type]": fr.fleetvision.common.event.ImageCapturedEvent
+
+        "[spring.json.trusted.packages]": fr.fleetvision.common.event
+
+        "[spring.json.use.type.headers]": false
+
+        "[max.poll.interval.ms]": 300000
+
+        "[allow.auto.create.topics]": false
+
+    listener:
+      ack-mode: record
+      concurrency: 1
+      missing-topics-fatal: true
+
+    producer:
+      client-id: vision-analysis-producer
+
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+
+      acks: all
+
+      properties:
+        "[enable.idempotence]": true
+
+        "[max.in.flight.requests.per.connection]": 5
+
+        "[delivery.timeout.ms]": 15000
+
+        "[request.timeout.ms]": 5000
+
+        "[max.block.ms]": 5000
+
+        "[spring.json.add.type.headers]": false
+
+fleet:
+  vision:
+    engine: ${VISION_ENGINE:simulated}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    fr.fleetvision: DEBUG

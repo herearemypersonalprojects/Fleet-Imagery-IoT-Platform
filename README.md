@@ -161,6 +161,97 @@ Start FleetIngestionApplication and execute:
 
     ./scripts/send-image-event.sh VEHICLE-001
 
+### End-to-end test
+
+With Java 25+, Maven, Docker Compose, curl, and jq installed and Docker running:
+
+    ./scripts/test-e2e.sh
+
+The script starts Kafka, waits for broker health, creates all three topics, builds
+the project, and starts both services. It submits an image capture, requires HTTP
+202, then verifies the matching captured and analyzed Kafka events, their IDs,
+metadata, and all three simulated detections. The simulated engine uses the image
+URL as event metadata; it does not download or analyze an actual image.
+
+Test services use ports **18081** and **18082** and separate Kafka consumer groups
+so they can run alongside services started from the IDE. Each run begins at the
+current topic offsets, avoiding retained messages. Override the ports with
+`E2E_INGESTION_PORT` and `E2E_VISION_PORT` if needed. Startup and result timeouts
+are configurable with `E2E_STARTUP_TIMEOUT` (120 seconds) and
+`E2E_RESULT_TIMEOUT` (60 seconds).
+
+The script exits nonzero on failure and saves logs, the HTTP request/response, and
+verified Kafka events under `target/e2e/<run-id>/`. It stops the services it starts
+and stops Kafka only if Kafka was not already running. Existing Kafka data is
+retained. To keep the test services running after a successful run:
+
+    ./scripts/test-e2e.sh --keep-running
+
+The output includes service PIDs and a stop command. If the script started Kafka,
+stop it afterward with `docker compose stop kafka`. Use `--skip-build` to reuse
+previously built service JARs; `--help` lists all options.
+
+
+## Vision Processing Service
+
+The Vision Processing Service consumes image capture events
+from Apache Kafka, performs computer vision processing and
+publishes image analysis results.
+
+### Features
+
+- Kafka consumer with JSON deserialization
+- Jackson 3 serialization and deserialization
+- Consumer groups and partition-based parallel processing
+- Record-level offset management
+- Asynchronous Kafka result publication
+- Event correlation and source event tracking
+- Strategy Pattern for interchangeable vision engines
+- Simulated object detection
+- Normalized bounding boxes and confidence scores
+- Model version tracking
+- Actuator health checks and Prometheus metrics
+- Unit and serialization tests
+
+### Vision Engines
+
+| Engine | Status |
+|---|---|
+| SimulatedVisionEngine | Implemented |
+| RfDetrVisionEngine | Planned |
+
+### Kafka Topics
+
+Input: fleet.images.captured
+
+Output: fleet.images.analyzed
+
+### Processing Semantics
+
+The consumer waits for Kafka publication confirmation
+before completing the listener invocation.
+
+The current implementation uses record-level offset
+commits. Duplicate processing remains possible.
+
+A provisional fail-stop error policy is used.
+
+Transactional processing, bounded retries, dead letter
+topics and business-level idempotency are planned.
+
+### Configuration
+
+VISION_ENGINE=simulated
+
+KAFKA_BOOTSTRAP_SERVERS=localhost:9092
+
+### Management Endpoints
+
+- /actuator/health
+- /actuator/health/liveness
+- /actuator/health/readiness
+- /actuator/prometheus
+
 
 ## Development Roadmap
 
