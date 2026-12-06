@@ -1,0 +1,35 @@
+
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+
+metadata:
+  name: fleet-ingestion-hpa
+  namespace: fleetvision
+
+spec:
+
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: fleet-ingestion
+
+  minReplicas: 2
+
+  maxReplicas: 5
+
+  metrics:
+
+    - type: Resource
+
+      resource:
+
+        name: cpu
+
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+  behavior:
+
+    scaleDown:
+      stabilizationWindowSeconds: 120

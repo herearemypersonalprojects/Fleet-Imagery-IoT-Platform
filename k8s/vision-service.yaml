@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: vision-processing
+  namespace: fleetvision
+
+spec:
+
+  type: ClusterIP
+
+  selector:
+    app: vision-processing
+
+  ports:
+
+    - name: http
+      port: 8082
+      targetPort: http

@@ -1,0 +1,19 @@
+
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: fleet-config
+  namespace: fleetvision
+
+data:
+
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+
+  VISION_ENGINE: "simulated"
+
+  JAVA_TOOL_OPTIONS: >-
+    -XX:InitialRAMPercentage=20.0
+    -XX:MaxRAMPercentage=65.0
+
+  LOGGING_LEVEL_FR_FLEETVISION: "INFO"

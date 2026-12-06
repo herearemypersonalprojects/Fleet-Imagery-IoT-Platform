@@ -1,0 +1,68 @@
+
+apiVersion: batch/v1
+kind: Job
+
+metadata:
+  name: kafka-topics-init
+  namespace: fleetvision
+
+spec:
+
+  backoffLimit: 4
+
+  activeDeadlineSeconds: 300
+
+  template:
+
+    metadata:
+      labels:
+        app: kafka-topics-init
+
+    spec:
+
+      restartPolicy: OnFailure
+
+      containers:
+
+        - name: kafka-topics-init
+
+          image: apache/kafka:4.1.1
+
+          command:
+            - /bin/bash
+            - -ec
+
+          args:
+
+            - |
+              echo "Waiting for Kafka..."
+
+              until /opt/kafka/bin/kafka-topics.sh \
+                --bootstrap-server kafka:9092 \
+                --list; do
+
+                sleep 5
+
+              done
+
+              for TOPIC in \
+                fleet.images.captured \
+                fleet.images.analyzed \
+                fleet.images.captured.DLT
+              do
+
+                /opt/kafka/bin/kafka-topics.sh \
+                  --bootstrap-server kafka:9092 \
+                  --create \
+                  --if-not-exists \
+                  --topic "$TOPIC" \
+                  --partitions 3 \
+                  --replication-factor 1
+
+              done
+
+              echo "Kafka topics initialized."
+
+              /opt/kafka/bin/kafka-topics.sh \
+                --bootstrap-server kafka:9092 \
+                --list

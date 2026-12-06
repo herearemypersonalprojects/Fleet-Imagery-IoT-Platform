@@ -49,7 +49,7 @@ class SimulatedVisionEngineTest {
     void shouldReturnModelVersion() {
 
         assertEquals(
-                "simulated-model-v1",
+                "simulated-model-v2",
                 engine.modelVersion()
         );
     }

@@ -253,6 +253,73 @@ KAFKA_BOOTSTRAP_SERVERS=localhost:9092
 - /actuator/prometheus
 
 
+## Kubernetes Deployment
+
+FleetVision can be deployed locally using Minikube.
+
+### Kubernetes Components
+
+- Dedicated namespace
+- Kafka StatefulSet with KRaft
+- Headless and ClusterIP Services
+- PersistentVolumeClaims
+- Kafka topic initialization Job
+- Spring Boot Deployments
+- ConfigMaps
+- Startup, readiness and liveness probes
+- CPU and memory requests and limits
+- Horizontal scaling
+- Rolling updates and rollbacks
+- Optional Horizontal Pod Autoscaler
+
+### Build
+
+    mvn clean verify
+
+    docker build -t fleet-ingestion-service:1.0.0 \
+      ./fleet-ingestion-service
+
+    docker build -t vision-processing-service:1.1.0 \
+      ./vision-processing-service
+
+### Start Minikube
+
+    minikube start --driver=docker \
+      --cpus=4 --memory=6144
+
+### Load Docker Images
+
+    minikube image load fleet-ingestion-service:1.0.0
+    minikube image load vision-processing-service:1.1.0
+
+### Deploy
+
+    ./scripts/deploy-k8s.sh
+
+### Access the REST API
+
+    kubectl -n fleetvision port-forward \
+      svc/fleet-ingestion 8081:8081
+
+    ./scripts/send-image-event.sh VEHICLE-001
+
+### Scale Vision Consumers
+
+    kubectl -n fleetvision scale \
+      deployment vision-processing --replicas=3
+
+### Current Limitations
+
+The local Kafka cluster uses a single broker with
+replication factor 1.
+
+The current implementation is intended for educational
+and professional demonstration purposes.
+
+Production-grade security, high availability,
+transactional processing, business-level idempotency
+and actual AI inference are planned improvements.
+
 ## Development Roadmap
 
 ### Phase 1 — Core Platform

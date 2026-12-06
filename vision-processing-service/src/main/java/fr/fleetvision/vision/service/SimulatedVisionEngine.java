@@ -24,7 +24,7 @@ public class SimulatedVisionEngine implements VisionEngine {
 
                 new DetectedObject(
                         "vehicle",
-                        0.98,
+                        0.99,
                         0.10,
                         0.30,
                         0.45,
@@ -53,6 +53,6 @@ public class SimulatedVisionEngine implements VisionEngine {
 
     @Override
     public String modelVersion() {
-        return "simulated-model-v1";
+        return "simulated-model-v2";
     }
 }
