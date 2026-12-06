@@ -10,11 +10,26 @@ The project explores distributed software engineering challenges including event
 
 The current vision engine returns simulated detections. No actual image download, AI inference or model training is performed yet.
 
+## Project highlights
+
+- Two independently deployable Java 25 / Spring Boot 4 microservices using a layered architecture.
+- Asynchronous event streaming with Apache Kafka 4.1.1 in KRaft mode, partitioning by vehicle ID and consumer-group coordination.
+- JSON event contracts with correlation IDs, schema versions and record-level offset management.
+- REST input validation, asynchronous publication confirmation and standardized HTTP error responses.
+- Docker containerization and Kubernetes manifests for Minikube, including Deployments, Services, ConfigMaps, a Kafka StatefulSet and persistent storage.
+- Operational exercises for scaling, consumer lag, self-healing, health probes, rolling updates and rollback.
+- Unit, MVC and JSON serialization tests, with broker-backed integration tests planned.
+- An interchangeable vision engine using the Strategy Pattern, currently simulated and designed for future RF-DETR integration.
+
+## Current development focus
+
+The next implementation stage is Apache Cassandra integration (Step 7). The objective is to persist image analysis results and expose query-oriented REST endpoints while preserving the existing Kafka pipeline. This work is upcoming; Cassandra is not yet integrated or validated.
+
 ## Architecture
 
 ```mermaid
 flowchart TD
-    V[Connected vehicles / IoT cameras] -->|HTTP POST| S[Ingestion Service :8081]
+    V[Connected vehicles / IoT cameras] -->|HTTP POST via port-forward| S[Ingestion Service :8081]
     subgraph K8S[ Kubernetes - fleetvision namespace ]
         S --> I[Fleet Ingestion Deployment]
         I -->|JSON / vehicleId key| A[(fleet.images.captured)]
@@ -28,7 +43,8 @@ flowchart TD
         P --- PVC[(Persistent volume)]
         CM[ConfigMap] -.-> I
         CM -.-> C
-        C -.-> F[Future RF-DETR integration]
+        E -.-> F[Future RF-DETR integration]
+        C -.-> DB[(Apache Cassandra - Step 7 planned)]
     end
     B --> D[Downstream consumers]
 ```
@@ -59,7 +75,7 @@ flowchart TD
 | Kubernetes / Minikube | Local orchestration | Deployment manifests available |
 | Spring Boot Actuator / Micrometer | Health endpoints and metrics | Implemented |
 | Prometheus / Grafana | Centralized monitoring | Planned |
-| Apache Cassandra / Spring Data Cassandra | Persistent analysis results | Planned |
+| Apache Cassandra / Spring Data Cassandra | Persistent analysis results and query-driven data access | Next implementation stage (Step 7) |
 | Python / FastAPI / PyTorch / RF-DETR | Actual computer vision inference | Planned |
 | Testcontainers | Broker-backed integration testing | Planned |
 | GitLab CI | CI/CD | Planned |
@@ -68,7 +84,7 @@ flowchart TD
 ## Project structure
 
 ```text
-FleetVision/
+Fleet-Imagery-IoT-Platform/
 ├── pom.xml
 ├── README.md
 ├── docker-compose.yml
@@ -158,7 +174,7 @@ The `VisionEngine` interface exposes `analyze(String imageUrl)` and `modelVersio
 - One consumer per application instance. Three partitions allow at most three active consumers in this group for the input topic.
 - Producer: `acks=all`, idempotence enabled, JSON type headers disabled.
 - Consumer: `enable-auto-commit=false`, `ack-mode=record`, `auto-offset-reset=earliest`, explicit JSON target type, `ErrorHandlingDeserializer`.
-- Current processing semantics: at-least-once processing of successfully retried records, with a provisional fail-stop policy for errors. Duplicate results remain possible if publication succeeds before an offset commit fails.
+- Processing semantics: offsets are committed after successful processing and confirmation of result publication. Uncommitted records may be redelivered after a restart, potentially producing duplicate results. A provisional fail-stop policy is used for processing failures.
 - The DLT is provisioned but automatic routing, bounded retries and business-level deduplication are not implemented yet.
 
 ### Event contracts
@@ -500,19 +516,21 @@ mvn -pl fleet-ingestion-service -am test
 mvn -pl vision-processing-service -am test
 ```
 
-The tutorial test suite defines 30 tests across the first five steps: 6 shared contract tests, 11 ingestion tests and 13 vision tests. Run Maven to obtain the actual count and results for the current checkout.
+The initial test suite is designed to cover 30 tests: 6 shared contract tests, 11 ingestion tests and 13 vision tests. Run Maven to obtain the actual count and results for the current checkout.
 
 Coverage includes event validation, defensive copying, REST validation and error mapping, producer failures, asynchronous publication confirmation, consumer error propagation, simulated detections and Jackson JSON round-trip serialization. Broker-backed automated integration tests and offset-commit verification are planned.
 
 ## Development roadmap
+
+Checked items represent completed implementation stages. Unchecked items are planned or awaiting confirmation of operational verification.
 
 - [x] 1. Git and project initialization
 - [x] 2. Kafka infrastructure with Docker Compose and KRaft
 - [x] 3. Maven multi-module, shared event contracts and layered architecture
 - [x] 4. Fleet Ingestion Service
 - [x] 5. Vision Processing Service
-- [x] 6. Docker and Kubernetes — manifests and operational demonstrations prepared; complete remaining deployment verification
-- [x] 7. Apache Cassandra — query-driven modeling and persistence
+- [ ] 6. Docker and Kubernetes — manifests available; operational verification to be confirmed
+- [ ] 7. Apache Cassandra — next implementation stage: query-driven modeling, persistence and REST queries
 - [ ] 8. Kafka reliability — bounded retries, DLT and business idempotency
 - [ ] 9. RF-DETR integration — Python inference service
 - [ ] 10. Monitoring and integration testing — Prometheus, Grafana, Testcontainers
@@ -520,12 +538,42 @@ Coverage includes event validation, defensive copying, REST validation and error
 - [ ] 12. React dashboard
 - [ ] 13. RF-DETR fine-tuning and evaluation
 
+## Next implementation stage — Apache Cassandra (Step 7)
+
+The planned integration will extend the existing Vision Processing Service without introducing hexagonal architecture or replacing Kafka.
+
+### Planned scope
+
+- Run Cassandra locally with Docker Compose and deploy it in Minikube using a StatefulSet, Service and PersistentVolumeClaim.
+- Initialize a keyspace and CQL tables using query-driven data modeling, partition keys and clustering columns.
+- Integrate Spring Data Cassandra into the Vision Processing Service using a dedicated repository and persistence model.
+- Persist image analysis results and retain event correlation and model-version metadata.
+- Expose REST endpoints to retrieve analysis results by source event ID and by vehicle within a bounded time range.
+- Evaluate deterministic business keys and replay-safe upserts to reduce duplicate stored results. Cassandra writes, Kafka publication and offset commits are not a single atomic transaction.
+- Add unit and Cassandra-backed integration tests, and validate persistence after pod replacement.
+
+### Target processing flow (planned)
+
+```mermaid
+flowchart LR
+    A[(fleet.images.captured)] --> B[Vision Processing Service]
+    B --> C[VisionEngine]
+    C --> D[Analysis result]
+    D --> E[(Cassandra)]
+    E --> F[Kafka result publication]
+    F --> G[(fleet.images.analyzed)]
+    F --> H[Offset commit after confirmation]
+    I[REST query API] --> E
+```
+
+This is the proposed processing order, not an implemented guarantee. Retry, partial-failure recovery and end-to-end business idempotency will be refined in Step 8. The Cassandra schema, endpoint paths, configuration and deployment commands will be documented after implementation and testing.
+
 ## Current limitations
 
 - Single Kafka broker/controller with replication factor 1 and a single-node Minikube cluster; no production high availability.
 - PLAINTEXT Kafka communication; authentication, TLS, ACLs, network policies and production secret management are not implemented.
 - Persistent storage is configured, but persistence and recovery must be verified in the target environment.
-- No real computer vision inference, image storage or Cassandra persistence yet.
+- No real computer vision inference or image storage yet. Cassandra persistence is the next implementation stage and is not yet available.
 - HTTP retries and Kafka redelivery can create duplicate business results; producer idempotence alone does not provide end-to-end exactly-once semantics.
 - The fail-stop listener policy may stop consumption while application health remains UP.
 - URL validation is basic; future image fetching requires SSRF protection, content validation and bounded network timeouts.
