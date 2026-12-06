@@ -1,0 +1,53 @@
+
+server:
+  port: 8081
+
+spring:
+  application:
+    name: fleet-ingestion-service
+
+  mvc:
+    async:
+      request-timeout: 30s
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+    producer:
+      client-id: fleet-ingestion-producer
+
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+
+      acks: all
+
+      properties:
+        "[enable.idempotence]": true
+
+        "[max.in.flight.requests.per.connection]": 5
+
+        "[delivery.timeout.ms]": 15000
+
+        "[request.timeout.ms]": 5000
+
+        "[max.block.ms]": 5000
+
+        "[linger.ms]": 5
+
+        "[spring.json.add.type.headers]": false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    fr.fleetvision: DEBUG

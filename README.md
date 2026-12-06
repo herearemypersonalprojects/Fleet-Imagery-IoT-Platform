@@ -73,6 +73,7 @@ It is an independent personal proof of concept designed to demonstrate hands-on 
 | GitLab CI | CI/CD pipelines |
 | ReactJS | Fleet imagery visualization dashboard |
 
+
 ## Architectural Principles
 
 - Microservices Architecture
@@ -110,15 +111,66 @@ It is an independent personal proof of concept designed to demonstrate hands-on 
     ├── pom.xml
     └── README.md
 
+
+## Fleet Ingestion Service
+
+The Fleet Ingestion Service receives image capture events
+from connected vehicles and publishes them asynchronously
+to Apache Kafka.
+
+### REST API
+
+POST /api/v1/images
+
+### Features
+
+- RESTful API with Bean Validation
+- Kafka JSON event serialization using Jackson 3
+- Vehicle-based Kafka partitioning
+- Asynchronous publication with CompletableFuture
+- Idempotent Kafka producer configuration
+- HTTP 202 after Kafka publication confirmation
+- Centralized error handling with ProblemDetail
+- Actuator health checks and Prometheus metrics
+- Unit and MVC tests
+
+### Layered Architecture
+
+REST Controller
+-> Service Layer
+-> Kafka Producer
+-> Apache Kafka
+
+### Kafka Topic
+
+fleet.images.captured
+
+### HTTP Status Codes
+
+- 202 Accepted: Kafka publication confirmed
+- 400 Bad Request: invalid request
+- 503 Service Unavailable: publication could not be confirmed
+
+### Run locally
+
+    docker compose up -d
+    ./scripts/init-kafka-topics.sh
+    mvn clean install
+
+Start FleetIngestionApplication and execute:
+
+    ./scripts/send-image-event.sh VEHICLE-001
+
+
 ## Development Roadmap
 
 ### Phase 1 — Core Platform
 
 ### Phase 1 — Core Platform
 
-- [x] Maven multi-module project structure
-- [x] Kafka infrastructure with Docker Compose
-- [x] Kafka topics initialization
+- [ ] Maven multi-module project structure
+- [ ] Kafka infrastructure with Docker Compose
+- [ ] Kafka topics initialization
 - [ ] REST API for event ingestion
 - [ ] Kafka producers and consumers
 - [ ] Simulated image analysis
