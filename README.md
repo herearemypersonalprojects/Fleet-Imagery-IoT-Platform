@@ -511,8 +511,8 @@ Coverage includes event validation, defensive copying, REST validation and error
 - [x] 3. Maven multi-module, shared event contracts and layered architecture
 - [x] 4. Fleet Ingestion Service
 - [x] 5. Vision Processing Service
-- [ ] 6. Docker and Kubernetes — manifests and operational demonstrations prepared; complete remaining deployment verification
-- [ ] 7. Apache Cassandra — query-driven modeling and persistence
+- [x] 6. Docker and Kubernetes — manifests and operational demonstrations prepared; complete remaining deployment verification
+- [x] 7. Apache Cassandra — query-driven modeling and persistence
 - [ ] 8. Kafka reliability — bounded retries, DLT and business idempotency
 - [ ] 9. RF-DETR integration — Python inference service
 - [ ] 10. Monitoring and integration testing — Prometheus, Grafana, Testcontainers
